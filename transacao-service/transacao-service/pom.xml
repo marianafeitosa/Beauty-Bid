@@ -19,6 +19,7 @@
     <version>0.0.1-SNAPSHOT</version>
 
     <name>transacao-service</name>
+
     <description>
         Serviço de processamento de transações e lances
     </description>
@@ -53,6 +54,18 @@
             <artifactId>spring-boot-starter-amqp</artifactId>
         </dependency>
 
+        <!-- Spring Retry -->
+        <dependency>
+            <groupId>org.springframework.retry</groupId>
+            <artifactId>spring-retry</artifactId>
+        </dependency>
+
+        <!-- Necessário para o @Retryable funcionar -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-aop</artifactId>
+        </dependency>
+
         <!-- Testes -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -63,6 +76,7 @@
     </dependencies>
 
     <build>
+
         <plugins>
 
             <plugin>
@@ -71,6 +85,7 @@
             </plugin>
 
         </plugins>
+
     </build>
 
 </project>
