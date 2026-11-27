@@ -7,13 +7,10 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://localhost:27018/vendas_db?directConnection=true
+      uri: ${MONGODB_URI:mongodb://localhost:27018/vendas_db?directConnection=true}
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
 
 internal:
-  secret: chave-interna-leilao-123
+  secret: ${INTERNAL_SECRET:chave-interna-leilao-123}

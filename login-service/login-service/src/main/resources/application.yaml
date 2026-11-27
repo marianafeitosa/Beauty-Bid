@@ -7,14 +7,11 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://localhost:27017/login_db
+      uri: ${MONGODB_URI:mongodb://localhost:27017/login_db}
       auto-index-creation: true
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
 
 jwt:
-  secret: minha-chave-super-secreta-do-leilao-com-mais-de-32-caracteres
+  secret: ${JWT_SECRET:minha-chave-super-secreta-do-leilao-com-mais-de-32-caracteres}

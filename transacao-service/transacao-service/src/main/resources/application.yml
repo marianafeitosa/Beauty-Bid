@@ -7,14 +7,11 @@ spring:
 
   data:
     mongodb:
-      uri: mongodb://localhost:27019/transacao_db?directConnection=true
+      uri: ${MONGODB_URI:mongodb://localhost:27019/transacao_db?directConnection=true}
       auto-index-creation: true
 
   rabbitmq:
-    host: localhost
-    port: 5672
-    username: guest
-    password: guest
+    addresses: ${RABBITMQ_URL:amqp://guest:guest@localhost:5672}
 
     listener:
       simple:
@@ -30,7 +27,7 @@ spring:
           max-interval: 5000ms
 
 vendas:
-  url: http://localhost:8082
+  url: ${VENDAS_URL:http://localhost:8082}
 
 internal:
-  secret: chave-interna-leilao-123
+  secret: ${INTERNAL_SECRET:chave-interna-leilao-123}
