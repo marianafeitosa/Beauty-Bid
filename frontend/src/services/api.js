@@ -1,4 +1,7 @@
-const API_URL = "http://localhost:8080/api";
+const BASE_URL =
+  import.meta.env.VITE_API_URL || "http://localhost:8080";
+
+const API_URL = `${BASE_URL.replace(/\/$/, "")}/api`;
 
 export async function api(path, options = {}) {
   const response = await fetch(`${API_URL}${path}`, {
