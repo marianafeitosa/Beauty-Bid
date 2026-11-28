@@ -1,34 +1,27 @@
 server:
-  port: 8080
-
+  port: ${PORT:8080}
 
 spring:
-
   application:
     name: api-gateway
 
   main:
     web-application-type: reactive
 
-
   cloud:
-
     gateway:
-
       server:
-
         webflux:
 
           globalcors:
-
             add-to-simple-url-handler-mapping: true
 
             cors-configurations:
-
               '[/**]':
 
                 allowedOrigins:
                   - "http://localhost:5173"
+                  - "${FRONTEND_URL:http://localhost:5173}"
 
                 allowedMethods:
                   - GET
@@ -42,69 +35,39 @@ spring:
 
                 allowCredentials: true
 
-
           routes:
 
-            # =====================================
             # LOGIN
-            # =====================================
-
             - id: login-service
-
-              uri: http://localhost:8081
-
+              uri: ${LOGIN_URL:http://localhost:8081}
               predicates:
                 - Path=/api/auth/**
-
               filters:
                 - StripPrefix=1
 
-
-            # =====================================
-            # VENDAS / LEILÕES
-            # =====================================
-
+            # VENDAS
             - id: vendas-service
-
-              uri: http://localhost:8082
-
+              uri: ${VENDAS_URL:http://localhost:8082}
               predicates:
                 - Path=/api/leiloes/**
-
               filters:
                 - StripPrefix=1
 
-
-            # =====================================
             # TRANSAÇÕES
-            # =====================================
-
             - id: transacao-service
-
-              uri: http://localhost:8083
-
+              uri: ${TRANSACAO_URL:http://localhost:8083}
               predicates:
                 - Path=/api/transacoes/**
-
               filters:
                 - StripPrefix=1
 
-
-            # =====================================
             # RELATÓRIOS
-            # =====================================
-
             - id: relatorio-service
-
-              uri: http://localhost:8084
-
+              uri: ${RELATORIO_URL:http://localhost:8084}
               predicates:
                 - Path=/api/relatorios/**
-
               filters:
                 - StripPrefix=1
 
-
 jwt:
-
-  secret: minha-chave-super-secreta-do-leilao-com-mais-de-32-caracteres
+  secret: ${JWT_SECRET:minha-chave-super-secreta-do-leilao-com-mais-de-32-caracteres}
