@@ -20,7 +20,7 @@ spring:
               '[/**]':
                 allowedOrigins:
                   - "http://localhost:5173"
-                  - "https://beauty-bid-0004.onrender.com"
+                  - "https://beauty-bid-oo04.onrender.com"
 
                 allowedMethods:
                   - GET
