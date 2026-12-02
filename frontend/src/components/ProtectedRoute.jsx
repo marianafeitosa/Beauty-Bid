@@ -3,46 +3,41 @@ import { Navigate } from "react-router-dom";
 
 import { api } from "../services/api";
 
-function ProtectedRoute({
-  children,
-  roles,
-}) {
-  const [usuario, setUsuario] =
-    useState(null);
-
-  const [carregando, setCarregando] =
-    useState(true);
-
-  const [naoAutorizado, setNaoAutorizado] =
-    useState(false);
+function ProtectedRoute({ children, roles }) {
+  const [usuario, setUsuario] = useState(null);
+  const [carregando, setCarregando] = useState(true);
+  const [erro, setErro] = useState(false);
 
   useEffect(() => {
-    verificarAcesso();
-  }, []);
+    let ativo = true;
 
-  async function verificarAcesso() {
-    try {
-      const dados =
-        await api("/auth/me");
+    async function verificarAcesso() {
+      try {
+        const dados = await api("/auth/me");
 
-      // Salva primeiro o usuário autenticado
-      setUsuario(dados);
+        if (!ativo) return;
 
-      // Depois verifica a role
-      if (
-        roles &&
-        !roles.includes(dados.role)
-      ) {
-        setNaoAutorizado(true);
+        setUsuario(dados);
+        setErro(false);
+      } catch (e) {
+        if (!ativo) return;
+
+        console.error("Erro ao verificar usuário:", e);
+        setUsuario(null);
+        setErro(true);
+      } finally {
+        if (ativo) {
+          setCarregando(false);
+        }
       }
-
-    } catch {
-      // Não está autenticado
-      setUsuario(null);
-    } finally {
-      setCarregando(false);
     }
-  }
+
+    verificarAcesso();
+
+    return () => {
+      ativo = false;
+    };
+  }, []);
 
   if (carregando) {
     return (
@@ -60,24 +55,15 @@ function ProtectedRoute({
     );
   }
 
-  // Logado, mas sem permissão
-  if (naoAutorizado) {
-    return (
-      <Navigate
-        to="/leiloes"
-        replace
-      />
-    );
+  if (erro || !usuario) {
+    return <Navigate to="/login" replace />;
   }
 
-  // Nem sequer está logado
-  if (!usuario) {
-    return (
-      <Navigate
-        to="/login"
-        replace
-      />
-    );
+  if (
+    roles &&
+    !roles.includes(usuario.role)
+  ) {
+    return <Navigate to="/login" replace />;
   }
 
   return children;
