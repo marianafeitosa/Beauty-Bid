@@ -18,10 +18,9 @@ spring:
 
             cors-configurations:
               '[/**]':
-
                 allowedOrigins:
                   - "http://localhost:5173"
-                  - "${FRONTEND_URL:http://localhost:5173}"
+                  - "https://beauty-bid-0004.onrender.com"
 
                 allowedMethods:
                   - GET
