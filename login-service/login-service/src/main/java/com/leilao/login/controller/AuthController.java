@@ -24,21 +24,19 @@ import java.time.Duration;
 public class AuthController {
 
     private final UsuarioService usuarioService;
-
     private final JwtService jwtService;
 
     public AuthController(
             UsuarioService usuarioService,
             JwtService jwtService
     ) {
-
-        this.usuarioService =
-                usuarioService;
-
-        this.jwtService =
-                jwtService;
+        this.usuarioService = usuarioService;
+        this.jwtService = jwtService;
     }
 
+    /*
+     * Cadastro de cliente.
+     */
     @PostMapping("/register")
     public UsuarioResponse cadastrar(
             @Valid
@@ -50,12 +48,23 @@ public class AuthController {
                 .cadastrarCliente(dto);
     }
 
+    /*
+     * LOGIN
+     *
+     * Gera o JWT e salva em cookie HttpOnly.
+     *
+     * Como frontend e Gateway estão publicados
+     * em URLs HTTPS diferentes no Render,
+     * usamos:
+     *
+     * Secure = true
+     * SameSite = None
+     */
     @PostMapping("/login")
     public UsuarioResponse login(
             @Valid
             @RequestBody
             LoginDTO dto,
-
             HttpServletResponse response
     ) {
 
@@ -65,13 +74,10 @@ public class AuthController {
 
         String token =
                 jwtService
-                        .gerarToken(
-                                usuario
-                        );
+                        .gerarToken(usuario);
 
         ResponseCookie cookie =
                 ResponseCookie
-
                         .from(
                                 "AUTH_TOKEN",
                                 token
@@ -80,12 +86,15 @@ public class AuthController {
                         .httpOnly(true)
 
                         /*
-                         * localhost usa HTTP.
-                         * Em produção/HTTPS seria true.
+                         * Produção usa HTTPS.
                          */
-                        .secure(false)
+                        .secure(true)
 
-                        .sameSite("Lax")
+                        /*
+                         * Permite o envio do cookie
+                         * entre frontend e Gateway.
+                         */
+                        .sameSite("None")
 
                         .path("/")
 
@@ -105,6 +114,11 @@ public class AuthController {
         );
     }
 
+    /*
+     * LOGOUT
+     *
+     * Remove o mesmo cookie criado no login.
+     */
     @PostMapping("/logout")
     public void logout(
             HttpServletResponse response
@@ -112,7 +126,6 @@ public class AuthController {
 
         ResponseCookie cookie =
                 ResponseCookie
-
                         .from(
                                 "AUTH_TOKEN",
                                 ""
@@ -120,9 +133,14 @@ public class AuthController {
 
                         .httpOnly(true)
 
-                        .secure(false)
+                        /*
+                         * Deve usar as mesmas
+                         * configurações do cookie
+                         * criado no login.
+                         */
+                        .secure(true)
 
-                        .sameSite("Lax")
+                        .sameSite("None")
 
                         .path("/")
 
@@ -136,17 +154,19 @@ public class AuthController {
         );
     }
 
+    /*
+     * Retorna o usuário autenticado.
+     *
+     * O Gateway valida o JWT e envia
+     * X-User-Id para o Login Service.
+     */
     @GetMapping("/me")
     public UsuarioResponse me(
-            @RequestHeader(
-                    "X-User-Id"
-            )
+            @RequestHeader("X-User-Id")
             String usuarioId
     ) {
 
         return usuarioService
-                .buscar(
-                        usuarioId
-                );
+                .buscar(usuarioId);
     }
 }
