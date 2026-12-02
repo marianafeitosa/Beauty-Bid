@@ -2,7 +2,6 @@ package com.leilao.gateway.filter;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
-
 import io.jsonwebtoken.security.Keys;
 
 import org.springframework.beans.factory.annotation.Value;
@@ -27,12 +26,10 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 
 @Component
-public class AuthFilter
-        implements GlobalFilter, Ordered {
+public class AuthFilter implements GlobalFilter, Ordered {
 
     @Value("${jwt.secret}")
     private String secret;
-
 
     @Override
     public Mono<Void> filter(
@@ -40,60 +37,49 @@ public class AuthFilter
             GatewayFilterChain chain
     ) {
 
-        String path =
-                exchange
-                        .getRequest()
-                        .getURI()
-                        .getPath();
+        String path = exchange
+                .getRequest()
+                .getURI()
+                .getPath();
 
-        HttpMethod method =
-                exchange
-                        .getRequest()
-                        .getMethod();
-
+        HttpMethod method = exchange
+                .getRequest()
+                .getMethod();
 
         /*
-         * Requisições OPTIONS são usadas pelo navegador
-         * para CORS.
+         * IMPORTANTE PARA CORS:
+         *
+         * O navegador envia uma requisição OPTIONS
+         * antes de POST/PUT/DELETE.
+         *
+         * Essa requisição não deve exigir JWT.
          */
-        if (
-                HttpMethod.OPTIONS.equals(method)
-        ) {
+        if (HttpMethod.OPTIONS.equals(method)) {
 
-            return chain.filter(
-                    exchange
-            );
+            return chain.filter(exchange);
         }
 
-
         /*
-         * Rotas públicas de autenticação.
+         * LOGIN E CADASTRO SÃO PÚBLICOS.
          */
         if (
-                path.equals(
-                        "/api/auth/login"
-                )
+                "/api/auth/login".equals(path)
                 ||
-                path.equals(
-                        "/api/auth/register"
-                )
+                "/api/auth/register".equals(path)
         ) {
 
             return chain.filter(
-                    limparHeadersInternos(
-                            exchange
-                    )
+                    limparHeadersInternos(exchange)
             );
         }
 
-
         /*
-         * Consulta de leilões pode ser pública.
+         * CONSULTA DE LEILÕES É PÚBLICA.
          *
          * GET /api/leiloes
          * GET /api/leiloes/{id}
          *
-         * Mas GET dos lances não será público.
+         * Lances continuam protegidos.
          */
         if (
                 HttpMethod.GET.equals(method)
@@ -102,23 +88,18 @@ public class AuthFilter
         ) {
 
             return chain.filter(
-                    limparHeadersInternos(
-                            exchange
-                    )
+                    limparHeadersInternos(exchange)
             );
         }
 
-
         /*
-         * Daqui para baixo precisa estar logado.
+         * DAQUI PARA BAIXO:
+         * usuário precisa estar autenticado.
          */
-        HttpCookie cookie =
-                exchange
-                        .getRequest()
-                        .getCookies()
-                        .getFirst(
-                                "AUTH_TOKEN"
-                        );
+        HttpCookie cookie = exchange
+                .getRequest()
+                .getCookies()
+                .getFirst("AUTH_TOKEN");
 
         if (cookie == null) {
 
@@ -128,32 +109,24 @@ public class AuthFilter
             );
         }
 
-
         try {
 
-            Claims claims =
-                    validarToken(
-                            cookie.getValue()
-                    );
+            Claims claims = validarToken(
+                    cookie.getValue()
+            );
 
-            String usuarioId =
-                    claims.getSubject();
+            String usuarioId = claims.getSubject();
 
-            String role =
-                    claims.get(
-                            "role",
-                            String.class
-                    );
-
+            String role = claims.get(
+                    "role",
+                    String.class
+            );
 
             /*
-             * Regras de ADM.
+             * VERIFICA PERMISSÃO DE ADM.
              */
             if (
-                    precisaSerAdm(
-                            path,
-                            method
-                    )
+                    precisaSerAdm(path, method)
                     &&
                     !"ADM".equals(role)
             ) {
@@ -164,50 +137,44 @@ public class AuthFilter
                 );
             }
 
-
             /*
-             * Nunca confiamos em headers enviados
-             * diretamente pelo cliente.
+             * SEGURANÇA:
              *
-             * Primeiro removemos.
-             * Depois criamos usando o JWT válido.
+             * Nunca confiamos em X-User-Id ou
+             * X-User-Role enviados pelo navegador.
+             *
+             * Removemos os headers recebidos
+             * e criamos novos usando o JWT válido.
              */
-            ServerWebExchange novoExchange =
-                    exchange
-                            .mutate()
-                            .request(
-                                    exchange
-                                            .getRequest()
-                                            .mutate()
+            ServerWebExchange novoExchange = exchange
+                    .mutate()
+                    .request(
+                            exchange
+                                    .getRequest()
+                                    .mutate()
+                                    .headers(headers -> {
 
-                                            .headers(
-                                                    headers -> {
+                                        headers.remove(
+                                                "X-User-Id"
+                                        );
 
-                                                        headers.remove(
-                                                                "X-User-Id"
-                                                        );
+                                        headers.remove(
+                                                "X-User-Role"
+                                        );
 
-                                                        headers.remove(
-                                                                "X-User-Role"
-                                                        );
+                                        headers.add(
+                                                "X-User-Id",
+                                                usuarioId
+                                        );
 
-                                                        headers.add(
-                                                                "X-User-Id",
-                                                                usuarioId
-                                                        );
-
-                                                        headers.add(
-                                                                "X-User-Role",
-                                                                role
-                                                        );
-                                                    }
-                                            )
-
-                                            .build()
-                            )
-
-                            .build();
-
+                                        headers.add(
+                                                "X-User-Role",
+                                                role
+                                        );
+                                    })
+                                    .build()
+                    )
+                    .build();
 
             return chain.filter(
                     novoExchange
@@ -225,7 +192,6 @@ public class AuthFilter
         }
     }
 
-
     /*
      * Valida assinatura e validade do JWT.
      */
@@ -233,52 +199,39 @@ public class AuthFilter
             String token
     ) {
 
-        SecretKey key =
-                Keys.hmacShaKeyFor(
-                        secret.getBytes(
-                                StandardCharsets.UTF_8
-                        )
-                );
+        SecretKey key = Keys.hmacShaKeyFor(
+                secret.getBytes(
+                        StandardCharsets.UTF_8
+                )
+        );
 
         return Jwts
                 .parser()
-
                 .verifyWith(key)
-
                 .build()
-
                 .parseSignedClaims(token)
-
                 .getPayload();
     }
 
-
     /*
-     * GET de leilão público.
+     * GET DE LEILÕES PÚBLICO.
      *
-     * Bloqueamos especificamente URLs contendo
-     * /lances.
+     * Qualquer endpoint contendo /lances
+     * continua protegido.
      */
     private boolean rotaPublicaDeLeilao(
             String path
     ) {
 
-        if (
-                !path.startsWith(
-                        "/api/leiloes"
-                )
-        ) {
+        if (!path.startsWith("/api/leiloes")) {
             return false;
         }
 
-        return !path.contains(
-                "/lances"
-        );
+        return !path.contains("/lances");
     }
 
-
     /*
-     * Define quais operações precisam de ADM.
+     * DEFINE OPERAÇÕES EXCLUSIVAS DO ADM.
      */
     private boolean precisaSerAdm(
             String path,
@@ -286,45 +239,28 @@ public class AuthFilter
     ) {
 
         /*
-         * Relatórios são exclusivos do ADM.
+         * RELATÓRIOS.
          */
-        if (
-                path.startsWith(
-                        "/api/relatorios"
-                )
-        ) {
-
+        if (path.startsWith("/api/relatorios")) {
             return true;
         }
 
-
         /*
-         * CRUD administrativo de usuários.
+         * CRUD ADMINISTRATIVO DE USUÁRIOS.
          */
-        if (
-                path.startsWith(
-                        "/api/auth/usuarios"
-                )
-        ) {
-
+        if (path.startsWith("/api/auth/usuarios")) {
             return true;
         }
 
-
         /*
-         * Criar, alterar ou excluir leilão
-         * é função do ADM.
+         * CRIAR, EDITAR OU EXCLUIR LEILÃO.
          *
-         * POST de /lances NÃO entra aqui.
+         * POST /lances NÃO entra nessa regra.
          */
         if (
-                path.startsWith(
-                        "/api/leiloes"
-                )
+                path.startsWith("/api/leiloes")
                 &&
-                !path.contains(
-                        "/lances"
-                )
+                !path.contains("/lances")
         ) {
 
             return HttpMethod.POST.equals(method)
@@ -334,13 +270,12 @@ public class AuthFilter
                     HttpMethod.DELETE.equals(method);
         }
 
-
         return false;
     }
 
-
     /*
-     * Remove tentativa de falsificação de usuário.
+     * REMOVE HEADERS DE IDENTIDADE
+     * ENVIADOS PELO CLIENTE.
      */
     private ServerWebExchange limparHeadersInternos(
             ServerWebExchange exchange
@@ -352,26 +287,23 @@ public class AuthFilter
                         exchange
                                 .getRequest()
                                 .mutate()
-                                .headers(
-                                        headers -> {
+                                .headers(headers -> {
 
-                                            headers.remove(
-                                                    "X-User-Id"
-                                            );
+                                    headers.remove(
+                                            "X-User-Id"
+                                    );
 
-                                            headers.remove(
-                                                    "X-User-Role"
-                                            );
-                                        }
-                                )
+                                    headers.remove(
+                                            "X-User-Role"
+                                    );
+                                })
                                 .build()
                 )
                 .build();
     }
 
-
     /*
-     * Retorna 401 ou 403.
+     * RETORNA 401 OU 403.
      */
     private Mono<Void> negar(
             ServerWebExchange exchange,
@@ -387,9 +319,8 @@ public class AuthFilter
                 .setComplete();
     }
 
-
     /*
-     * Faz este filtro rodar cedo.
+     * FAZ O FILTRO RODAR CEDO.
      */
     @Override
     public int getOrder() {
