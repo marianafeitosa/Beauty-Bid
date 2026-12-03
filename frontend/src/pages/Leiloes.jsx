@@ -114,7 +114,7 @@ function Leiloes() {
 
           <h1>
             Encontre seu próximo
-            <span> item favorito</span>
+            <span> item agora </span>
           </h1>
 
           <p>
